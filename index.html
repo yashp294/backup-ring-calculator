@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backup Ring Calculator</title>
+  <meta name="description" content="Simple O-ring backup ring size calculator — enter O-ring ID, cross section, and backup thickness to calculate Backup ID × OD × Thickness." />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #dde3ec;
+      --text: #0f172a;
+      --muted: #526075;
+      --primary: #1a6bb3;
+      --primary-hover: #155a98;
+      --primary-fg: #ffffff;
+      --oring: #d96b1f;
+      --ok: #19794c;
+      --warn: #a66208;
+      --err: #c43030;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141b;
+        --card: #161d26;
+        --surface: #11171f;
+        --border: #283342;
+        --text: #eef2f7;
+        --muted: #9aa8bc;
+        --primary: #4ca3eb;
+        --primary-hover: #65b2f0;
+        --primary-fg: #0b1420;
+        --oring: #f08a3e;
+        --ok: #4cc38a;
+        --warn: #f0b14a;
+        --err: #f06e6e;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px 16px 40px;
+    }
+
+    .hidden { display: none !important; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Lock Screen */
+    .lock-wrap {
+      min-height: calc(100vh - 60px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .lock-card h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .lock-card p {
+      margin: 6px 0 20px;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .pw-field {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .pw-toggle:hover { color: var(--text); }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .lock-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lock-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card + .card {
+      margin-top: 16px;
+    }
+
+    .field {
+      margin-bottom: 15px;
+    }
+
+    .field label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .field-unit {
+      font-size: 0.76rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input.num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    input::placeholder {
+      color: var(--muted);
+      opacity: 0.65;
+      font-weight: 400;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+
+    .hint {
+      margin: 6px 0 0;
+      font-size: 0.76rem;
+      color: var(--muted);
+      min-height: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint.ok { color: var(--ok); }
+    .hint.warn { color: var(--warn); }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .link-btn:hover { text-decoration: underline; }
+
+    .error-msg {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      color: var(--err);
+      font-weight: 500;
+      min-height: 0;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 0.96rem;
+      font-weight: 650;
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .primary-btn:hover { background: var(--primary-hover); }
+    .primary-btn:active { transform: translateY(1px); }
+
+    /* Result Card */
+    .result-card {
+      animation: rise 0.2s ease-out;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { border-color: var(--primary); }
+
+    .result-main {
+      font-size: clamp(1.35rem, 5vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .dim-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .dim-title {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .dim-val {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .result-note {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      text-align: center;
+    }
+
+    .stale-note {
+      margin: 0 0 12px;
+      font-size: 0.78rem;
+      color: var(--warn);
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      padding: 8px 4px;
+    }
+
+    .diagram-inner {
+      min-width: 440px;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-oring {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--oring);
+    }
+
+    .dot-bu {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Password Gate -->
+  <section id="lock-screen" class="lock-wrap" aria-label="Password required">
+    <form id="lock-form" class="lock-card" autocomplete="off">
+      <div class="logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <circle cx="11" cy="14" r="5" fill="var(--oring)" fill-opacity="0.28" stroke="var(--oring)" stroke-width="1.8"/>
+          <rect x="17.5" y="9" width="4.2" height="10" rx="1" fill="var(--primary)"/>
+        </svg>
+      </div>
+      <h1>Backup Ring Calculator</h1>
+      <p>Enter password to continue</p>
+
+      <div class="pw-field">
+        <input id="pw-input" type="password" placeholder="Password" autocomplete="current-password" style="padding-right:60px;" required />
+        <button type="button" id="pw-toggle" class="pw-toggle" aria-label="Show password">Show</button>
+      </div>
+
+      <p id="pw-error" class="error-msg" role="alert"></p>
+      <button type="submit" class="primary-btn">Unlock</button>
+    </form>
+  </section>
+
+  <!-- Main Calculator App -->
+  <main id="app-screen" class="container hidden">
+    <header class="header">
+      <div class="header-brand">
+        <div class="logo" style="width:36px;height:36px;margin:0;border-radius:10px;" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+            <circle cx="11" cy="14" r="5" fill="var(--oring)" fill-opacity="0.28" stroke="var(--oring)" stroke-width="1.8"/>
+            <rect x="17.5" y="9" width="4.2" height="10" rx="1" fill="var(--primary)"/>
+          </svg>
+        </div>
+        <h1>Backup Ring Calculator</h1>
+      </div>
+      <button type="button" id="btn-lock" class="lock-btn">Lock</button>
+    </header>
+
+    <section class="card" aria-label="Calculator inputs">
+      <form id="calc-form" novalidate>
+        <div class="field">
+          <label for="input-id">
+            <span>O-ring ID</span>
+            <span class="field-unit">mm</span>
+          </label>
+          <input id="input-id" class="num" type="text" inputmode="decimal" placeholder="e.g. 9.25" />
+        </div>
+
+        <div class="field">
+          <label for="input-cs">
+            <span>O-ring Cross Section (C/S)</span>
+            <span class="field-unit">mm</span>
+          </label>
+          <input id="input-cs" class="num" type="text" inputmode="decimal" list="cs-list" placeholder="e.g. 1.78" />
+          <datalist id="cs-list"></datalist>
+          <p id="cs-hint" class="hint"></p>
+        </div>
+
+        <div id="manual-t-field" class="field hidden">
+          <label for="input-t">
+            <span>Groove Depth (t)</span>
+            <span class="field-unit">mm</span>
+          </label>
+          <input id="input-t" class="num" type="text" inputmode="decimal" placeholder="Enter groove depth t" />
+        </div>
+
+        <div class="field">
+          <label for="input-thk">
+            <span>Backup Thickness</span>
+            <span class="field-unit">mm</span>
+          </label>
+          <input id="input-thk" class="num" type="text" inputmode="decimal" placeholder="Auto-filled from C/S" />
+          <p id="thk-hint" class="hint"></p>
+        </div>
+
+        <p id="calc-error" class="error-msg" role="alert"></p>
+
+        <button type="submit" id="btn-calculate" class="primary-btn">Calculate Backup Sizes</button>
+      </form>
+    </section>
+
+    <section id="result-card" class="card result-card hidden" aria-live="polite">
+      <p id="stale-note" class="stale-note hidden">Inputs changed — press Calculate Backup Sizes to update.</p>
+
+      <div class="result-head">
+        <span class="result-label">Backup ID × OD × C/S (Thickness)</span>
+        <button type="button" id="btn-copy" class="copy-btn">Copy</button>
+      </div>
+
+      <div id="result-main" class="result-main mono">—</div>
+
+      <div class="result-grid">
+        <div class="dim-box">
+          <div class="dim-title">Backup ID</div>
+          <div id="res-id" class="dim-val mono">—</div>
+        </div>
+        <div class="dim-box">
+          <div class="dim-title">Backup OD</div>
+          <div id="res-od" class="dim-val mono">—</div>
+        </div>
+        <div class="dim-box">
+          <div class="dim-title">Thickness</div>
+          <div id="res-thk" class="dim-val mono">—</div>
+        </div>
+      </div>
+
+      <p id="result-note" class="result-note mono"></p>
+
+      <div class="diagram-box">
+        <div id="diagram-container" class="diagram-inner"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot-oring"></i>O-ring</span>
+        <span><i class="dot-bu"></i>Backup Ring</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // SHA-256 hash of the configured access password
+    const PASSWORD_HASH = "4b6ba4f2118fd670358551f63fe93fb489487e41bd7ed52289fc82699bf78920";
+    const SESSION_KEY = "bu_calc_unlocked_v1";
+
+    // Catalogue groove depth t (mm) and standard backup ring thickness (mm)
+    // Source: Max Spare Limited, General Technical Information, page 4
+    const CATALOGUE = [
+      { cs: 1.00, t: 0.80, thk: 1.00 },
+      { cs: 1.50, t: 1.20, thk: 1.00 },
+      { cs: 1.78, t: 1.35, thk: 1.00 },
+      { cs: 2.00, t: 1.55, thk: 1.00 },
+      { cs: 2.50, t: 1.95, thk: 1.50 },
+      { cs: 2.62, t: 2.00, thk: 1.50 },
+      { cs: 3.00, t: 2.35, thk: 1.50 },
+      { cs: 3.50, t: 2.75, thk: 1.50 },
+      { cs: 3.53, t: 2.80, thk: 1.50 },
+      { cs: 4.00, t: 3.20, thk: 1.50 },
+      { cs: 4.50, t: 3.60, thk: 2.00 },
+      { cs: 5.00, t: 4.10, thk: 2.00 },
+      { cs: 5.33, t: 4.25, thk: 2.00 },
+      { cs: 5.70, t: 4.60, thk: 2.50 },
+      { cs: 6.00, t: 4.90, thk: 2.50 },
+      { cs: 6.50, t: 5.35, thk: 2.50 },
+      { cs: 6.99, t: 5.80, thk: 2.50 },
+      { cs: 7.00, t: 5.80, thk: 2.50 },
+      { cs: 7.50, t: 6.25, thk: 3.00 },
+      { cs: 8.00, t: 6.70, thk: 3.00 },
+      { cs: 8.40, t: 7.10, thk: 3.00 },
+      { cs: 8.50, t: 7.15, thk: 3.00 },
+      { cs: 9.00, t: 7.60, thk: 3.00 },
+      { cs: 9.50, t: 8.05, thk: 3.50 },
+      { cs: 10.00, t: 8.45, thk: 3.50 },
+      { cs: 10.50, t: 9.00, thk: null },
+      { cs: 11.00, t: 9.50, thk: null },
+      { cs: 11.50, t: 10.00, thk: null },
+      { cs: 12.00, t: 10.50, thk: null },
+      { cs: 12.50, t: 10.95, thk: null },
+      { cs: 13.00, t: 11.45, thk: null },
+      { cs: 13.50, t: 11.95, thk: null },
+      { cs: 14.00, t: 12.45, thk: null },
+      { cs: 14.50, t: 12.95, thk: null },
+      { cs: 15.00, t: 13.35, thk: null }
+    ];
+
+    // Pure-JS SHA-256 fallback in case crypto.subtle is unavailable (e.g. file://)
+    function sha256Fallback(ascii) {
+      function rightRotate(v, amt) { return (v >>> amt) | (v << (32 - amt)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = "length";
+      let result = "", words = [], asciiBitLength = ascii[lengthProperty] * 8;
+      let hash = [], k = [], primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while (ascii[lengthProperty] % 64 - 56) ascii += "\x00";
+      for (let i = 0; i < ascii[lengthProperty]; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
+      words[words[lengthProperty]] = asciiBitLength;
+      for (let j = 0; j < words[lengthProperty];) {
+        const w = words.slice(j, j += 16), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const bytes = new TextEncoder().encode(str);
+        const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      return sha256Fallback(unescape(encodeURIComponent(str)));
+    }
+
+    const lockScreen = document.getElementById("lock-screen");
+    const appScreen = document.getElementById("app-screen");
+    const pwInput = document.getElementById("pw-input");
+    const pwError = document.getElementById("pw-error");
+    const pwToggle = document.getElementById("pw-toggle");
+
+    function setUnlocked(unlocked) {
+      lockScreen.classList.toggle("hidden", unlocked);
+      appScreen.classList.toggle("hidden", !unlocked);
+      try {
+        if (unlocked) sessionStorage.setItem(SESSION_KEY, "1");
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+      if (unlocked) {
+        setTimeout(() => document.getElementById("input-id").focus(), 40);
+      } else {
+        pwInput.value = "";
+        pwError.textContent = "";
+        pwInput.focus();
+      }
+    }
+
+    try {
+      if (sessionStorage.getItem(SESSION_KEY) === "1") setUnlocked(true);
+    } catch (_) {}
+
+    pwToggle.addEventListener("click", () => {
+      const show = pwInput.type === "password";
+      pwInput.type = show ? "text" : "password";
+      pwToggle.textContent = show ? "Hide" : "Show";
+      pwInput.focus();
+    });
+
+    document.getElementById("lock-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      pwError.textContent = "";
+      const hash = await sha256Hex(pwInput.value);
+      if (hash === PASSWORD_HASH) {
+        setUnlocked(true);
+      } else {
+        pwError.textContent = "Incorrect password. Please try again.";
+        pwInput.select();
+      }
+    });
+
+    document.getElementById("btn-lock").addEventListener("click", () => setUnlocked(false));
+
+    // Calculator logic
+    const inputId = document.getElementById("input-id");
+    const inputCs = document.getElementById("input-cs");
+    const inputT = document.getElementById("input-t");
+    const inputThk = document.getElementById("input-thk");
+    const manualTField = document.getElementById("manual-t-field");
+    const csHint = document.getElementById("cs-hint");
+    const thkHint = document.getElementById("thk-hint");
+    const calcError = document.getElementById("calc-error");
+    const resultCard = document.getElementById("result-card");
+    const staleNote = document.getElementById("stale-note");
+    const btnCopy = document.getElementById("btn-copy");
+
+    document.getElementById("cs-list").innerHTML = CATALOGUE.map((r) =>
+      `<option value="${r.cs.toFixed(2)}">${r.cs.toFixed(2)} mm${r.thk !== null ? ` (B/U ${r.thk.toFixed(2)})` : ""}</option>`
+    ).join("");
+
+    let lastMatchedCS = null;
+    let thkUserEdited = false;
+    let hasResult = false;
+    let lastCopyText = "";
+
+    const clean = (n) => Math.round((n + Number.EPSILON) * 1e6) / 1e6;
+    const fmt = (n) => Number.isFinite(n) ? clean(n).toFixed(2) : "—";
+
+    function parseNum(raw) {
+      const s = String(raw ?? "").trim().replace(",", ".");
+      if (!s) return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function findRow(cs) {
+      if (!Number.isFinite(cs)) return null;
+      return CATALOGUE.find((r) => Math.abs(r.cs - cs) < 0.001) || null;
+    }
+
+    function markStale() {
+      calcError.textContent = "";
+      if (hasResult) staleNote.classList.remove("hidden");
+    }
+
+    function renderHintsAndAutoFill(autoFillIfChanged) {
+      const cs = parseNum(inputCs.value);
+      const row = findRow(cs);
+
+      if (!Number.isFinite(cs) || cs <= 0) {
+        manualTField.classList.add("hidden");
+        csHint.textContent = "";
+        csHint.className = "hint";
+        thkHint.textContent = "";
+        thkHint.className = "hint";
+        lastMatchedCS = null;
+        thkUserEdited = false;
+        return;
+      }
+
+      if (row) {
+        manualTField.classList.add("hidden");
+        inputT.value = "";
+        csHint.textContent = `Groove depth t = ${row.t.toFixed(2)} mm`;
+        csHint.className = "hint ok";
+
+        const csChanged = lastMatchedCS === null || Math.abs(lastMatchedCS - row.cs) > 0.001;
+        if (autoFillIfChanged && csChanged) {
+          thkUserEdited = false;
+          inputThk.value = row.thk !== null ? row.thk.toFixed(2) : "";
+        }
+        lastMatchedCS = row.cs;
+
+        if (row.thk !== null) {
+          const currThk = parseNum(inputThk.value);
+          if (!Number.isFinite(currThk) || Math.abs(currThk - row.thk) < 0.001) {
+            thkHint.textContent = `Suggested standard thickness: ${row.thk.toFixed(2)} mm (editable)`;
+            thkHint.className = "hint ok";
+          } else {
+            thkHint.innerHTML = `Custom thickness · <button type="button" class="link-btn" id="reset-thk-btn">Use suggested ${row.thk.toFixed(2)} mm</button>`;
+            thkHint.className = "hint warn";
+            document.getElementById("reset-thk-btn").addEventListener("click", () => {
+              inputThk.value = row.thk.toFixed(2);
+              thkUserEdited = false;
+              renderHintsAndAutoFill(false);
+              markStale();
+            });
+          }
+        } else {
+          thkHint.textContent = "No standard thickness listed for this size — enter manually.";
+          thkHint.className = "hint warn";
+        }
+      } else {
+        manualTField.classList.remove("hidden");
+        csHint.textContent = "Not in standard table — enter groove depth (t) below.";
+        csHint.className = "hint warn";
+        if (autoFillIfChanged && lastMatchedCS !== null && !thkUserEdited) {
+          inputThk.value = "";
+        }
+        lastMatchedCS = null;
+        thkHint.textContent = "Enter backup thickness manually.";
+        thkHint.className = "hint";
+      }
+    }
+
+    function trySplitPair(raw) {
+      const m = String(raw).trim().match(/^(\d+(?:[.,]\d+)?)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)$/);
+      if (!m) return false;
+      inputId.value = m[1].replace(",", ".");
+      inputCs.value = m[2].replace(",", ".");
+      renderHintsAndAutoFill(true);
+      markStale();
+      return true;
+    }
+
+    inputId.addEventListener("input", () => {
+      if (trySplitPair(inputId.value)) return;
+      markStale();
+    });
+
+    inputCs.addEventListener("input", () => {
+      if (trySplitPair(inputCs.value)) return;
+      renderHintsAndAutoFill(true);
+      markStale();
+    });
+
+    inputThk.addEventListener("input", () => {
+      thkUserEdited = true;
+      renderHintsAndAutoFill(false);
+      markStale();
+    });
+
+    inputT.addEventListener("input", markStale);
+
+    function renderDiagram({ id, cs, tUsed, pcd, buOD, buID, buThk }) {
+      const W = 500, H = 250;
+      const cx = 195, cy = 125;
+
+      const thkShown = Number.isFinite(buThk) ? buThk : Math.max(1, cs * 0.55);
+      const base = Math.max(cs, tUsed, 0.5);
+      const scale = 34 / base;
+
+      const oringR = Math.max(13, Math.min(23, cs * scale * 0.5));
+      const buH = Math.max(20, Math.min(40, tUsed * scale));
+      const buW = Math.max(12, Math.min(28, thkShown * scale));
+      const gapHalf = Math.max(28, Math.min(44, 34 + Math.min(id / cs, 10) * 0.9));
+
+      const pcdTopY = cy - gapHalf - buH / 2;
+      const pcdBotY = cy + gapHalf + buH / 2;
+      const topOut = pcdTopY - buH / 2;
+      const topIn = pcdTopY + buH / 2;
+      const botIn = pcdBotY - buH / 2;
+      const botOut = pcdBotY + buH / 2;
+
+      const gap = 3;
+      const groupW = oringR * 2 + gap + buW;
+      const startX = cx - groupW / 2;
+      const oringCX = startX + oringR;
+      const buX = startX + oringR * 2 + gap;
+
+      const pad = 22;
+      const hL = startX - pad;
+      const hR = startX + groupW + pad;
+
+      const odX = hR + 48;
+      const pcdX = odX + 68;
+      const idX = pcdX + 68;
+
+      const thkTxt = Number.isFinite(buThk) ? fmt(buThk) : "—";
+
+      document.getElementById("diagram-container").innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Cross-section view of O-ring and backup ring">
+          <defs>
+            <marker id="a1" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 7 4 L 1 7 z" fill="var(--muted)"/>
+            </marker>
+            <marker id="a2" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 7 4 L 1 7 z" fill="var(--primary)"/>
+            </marker>
+            <marker id="a3" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 1 1 L 7 4 L 1 7 z" fill="var(--oring)"/>
+            </marker>
+            <pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="0.9" stroke-opacity="0.28"/>
+            </pattern>
+          </defs>
+
+          <!-- Centerline -->
+          <line x1="16" y1="${cy}" x2="${hR + 12}" y2="${cy}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="9 4 2 4" opacity="0.7"/>
+          <text x="20" y="${cy - 6}" font-size="12" fill="var(--muted)" font-family="ui-monospace, monospace">CL</text>
+
+          <!-- Housing cross-section -->
+          <path d="M ${hL} ${topOut - 10} H ${hR} V ${topIn + 4} H ${startX + groupW + 3} V ${topOut - 2} H ${startX - 3} V ${topIn + 4} H ${hL} Z"
+            fill="url(#hz)" stroke="var(--border)" stroke-width="1"/>
+          <path d="M ${hL} ${botOut + 10} H ${hR} V ${botIn - 4} H ${startX + groupW + 3} V ${botOut + 2} H ${startX - 3} V ${botIn - 4} H ${hL} Z"
+            fill="url(#hz)" stroke="var(--border)" stroke-width="1"/>
+
+          <!-- O-rings -->
+          <circle cx="${oringCX.toFixed(1)}" cy="${pcdTopY.toFixed(1)}" r="${oringR.toFixed(1)}" fill="var(--oring)" fill-opacity="0.28" stroke="var(--oring)" stroke-width="2"/>
+          <circle cx="${oringCX.toFixed(1)}" cy="${pcdBotY.toFixed(1)}" r="${oringR.toFixed(1)}" fill="var(--oring)" fill-opacity="0.28" stroke="var(--oring)" stroke-width="2"/>
+
+          <!-- Backup rings -->
+          <rect x="${buX.toFixed(1)}" y="${topOut.toFixed(1)}" width="${buW.toFixed(1)}" height="${buH.toFixed(1)}" rx="2" fill="var(--primary)" fill-opacity="0.9"/>
+          <rect x="${buX.toFixed(1)}" y="${botIn.toFixed(1)}" width="${buW.toFixed(1)}" height="${buH.toFixed(1)}" rx="2" fill="var(--primary)" fill-opacity="0.9"/>
+
+          <!-- Extension lines -->
+          <line x1="${buX + buW + 2}" y1="${topOut.toFixed(1)}" x2="${odX + 5}" y2="${topOut.toFixed(1)}" stroke="var(--muted)" stroke-width="0.9" stroke-dasharray="2 2" opacity="0.65"/>
+          <line x1="${buX + buW + 2}" y1="${botOut.toFixed(1)}" x2="${odX + 5}" y2="${botOut.toFixed(1)}" stroke="var(--muted)" stroke-width="0.9" stroke-dasharray="2 2" opacity="0.65"/>
+          <line x1="${oringCX}" y1="${pcdTopY.toFixed(1)}" x2="${pcdX + 5}" y2="${pcdTopY.toFixed(1)}" stroke="var(--oring)" stroke-width="0.9" stroke-dasharray="4 3" opacity="0.6"/>
+          <line x1="${oringCX}" y1="${pcdBotY.toFixed(1)}" x2="${pcdX + 5}" y2="${pcdBotY.toFixed(1)}" stroke="var(--oring)" stroke-width="0.9" stroke-dasharray="4 3" opacity="0.6"/>
+          <line x1="${buX + buW + 2}" y1="${topIn.toFixed(1)}" x2="${idX + 5}" y2="${topIn.toFixed(1)}" stroke="var(--primary)" stroke-width="0.9" stroke-dasharray="2 2" opacity="0.65"/>
+          <line x1="${buX + buW + 2}" y1="${botIn.toFixed(1)}" x2="${idX + 5}" y2="${botIn.toFixed(1)}" stroke="var(--primary)" stroke-width="0.9" stroke-dasharray="2 2" opacity="0.65"/>
+
+          <!-- B/U OD dimension -->
+          <line x1="${odX}" y1="${topOut.toFixed(1)}" x2="${odX}" y2="${botOut.toFixed(1)}" stroke="var(--muted)" stroke-width="1.2" marker-start="url(#a1)" marker-end="url(#a1)"/>
+          <rect x="${odX - 30}" y="${cy - 18}" width="60" height="36" rx="4" fill="var(--surface)"/>
+          <text x="${odX}" y="${cy - 3}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">OD</text>
+          <text x="${odX}" y="${cy + 13}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="ui-monospace, monospace">${fmt(buOD)}</text>
+
+          <!-- PCD dimension -->
+          <line x1="${pcdX}" y1="${pcdTopY.toFixed(1)}" x2="${pcdX}" y2="${pcdBotY.toFixed(1)}" stroke="var(--oring)" stroke-width="1.2" marker-start="url(#a3)" marker-end="url(#a3)"/>
+          <rect x="${pcdX - 30}" y="${cy - 18}" width="60" height="36" rx="4" fill="var(--surface)"/>
+          <text x="${pcdX}" y="${cy - 3}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--oring)">PCD</text>
+          <text x="${pcdX}" y="${cy + 13}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="ui-monospace, monospace">${fmt(pcd)}</text>
+
+          <!-- B/U ID dimension -->
+          <line x1="${idX}" y1="${topIn.toFixed(1)}" x2="${idX}" y2="${botIn.toFixed(1)}" stroke="var(--primary)" stroke-width="1.2" marker-start="url(#a2)" marker-end="url(#a2)"/>
+          <rect x="${idX - 30}" y="${cy - 18}" width="60" height="36" rx="4" fill="var(--surface)"/>
+          <text x="${idX}" y="${cy - 3}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary)">ID</text>
+          <text x="${idX}" y="${cy + 13}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="ui-monospace, monospace">${fmt(buID)}</text>
+
+          <!-- Top & bottom labels -->
+          <text x="${oringCX.toFixed(1)}" y="${(topOut - 16).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted)">C/S <tspan font-family="ui-monospace, monospace" fill="var(--text)">${fmt(cs)}</tspan></text>
+          <text x="${(buX + buW / 2).toFixed(1)}" y="${(botOut + 26).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--muted)">Thk <tspan font-family="ui-monospace, monospace" fill="var(--primary)" font-weight="600">${thkTxt}</tspan></text>
+          <text x="20" y="${H - 12}" font-size="12" fill="var(--muted)">O-ring ID: <tspan font-family="ui-monospace, monospace" fill="var(--text)" font-weight="600">${fmt(id)} mm</tspan></text>
+        </svg>`;
+    }
+
+    document.getElementById("calc-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      calcError.textContent = "";
+
+      const id = parseNum(inputId.value);
+      const cs = parseNum(inputCs.value);
+      if (!Number.isFinite(id) || id <= 0) {
+        calcError.textContent = "Please enter a valid O-ring ID.";
+        inputId.focus();
+        return;
+      }
+      if (!Number.isFinite(cs) || cs <= 0) {
+        calcError.textContent = "Please enter a valid O-ring cross section (C/S).";
+        inputCs.focus();
+        return;
+      }
+
+      const row = findRow(cs);
+      const tCat = row ? row.t : parseNum(inputT.value);
+      if (!Number.isFinite(tCat) || tCat <= 0) {
+        manualTField.classList.remove("hidden");
+        calcError.textContent = "Cross section not in table — please enter groove depth (t).";
+        inputT.focus();
+        return;
+      }
+
+      // If user left thickness empty and catalogue has a suggestion, fill it automatically
+      let buThk = parseNum(inputThk.value);
+      if (!Number.isFinite(buThk) && row && row.thk !== null) {
+        buThk = row.thk;
+        inputThk.value = row.thk.toFixed(2);
+        renderHintsAndAutoFill(false);
+      }
+
+      if (!Number.isFinite(buThk) || buThk <= 0) {
+        calcError.textContent = "Please enter a valid backup thickness.";
+        inputThk.focus();
+        return;
+      }
+
+      const tUsed = clean(tCat - 0.1);
+      if (tUsed <= 0) {
+        calcError.textContent = "Groove depth (t) must be greater than 0.10 mm.";
+        return;
+      }
+
+      const pcd = clean(id + cs);
+      const buOD = clean(pcd + tUsed);
+      const buID = clean(buOD - 2 * tUsed);
+      if (buID <= 0) {
+        calcError.textContent = "Calculated backup ID is not positive. Check your O-ring ID and cross section.";
+        return;
+      }
+
+      const summary = `${fmt(buID)} × ${fmt(buOD)} × ${fmt(buThk)} mm`;
+      document.getElementById("result-main").textContent = summary;
+      document.getElementById("res-id").textContent = `${fmt(buID)} mm`;
+      document.getElementById("res-od").textContent = `${fmt(buOD)} mm`;
+      document.getElementById("res-thk").textContent = `${fmt(buThk)} mm`;
+      document.getElementById("result-note").textContent = `t = ${fmt(tCat)} → t(used) = ${fmt(tUsed)} mm · PCD = ${fmt(pcd)} mm`;
+
+      lastCopyText = `Backup Ring Size (ID × OD × Thickness): ${summary}`;
+      hasResult = true;
+      staleNote.classList.add("hidden");
+      resultCard.classList.remove("hidden");
+
+      renderDiagram({ id, cs, tUsed, pcd, buOD, buID, buThk });
+    });
+
+    btnCopy.addEventListener("click", async () => {
+      if (!lastCopyText) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(lastCopyText);
+        ok = true;
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = lastCopyText;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand("copy"); } catch (__) {}
+        ta.remove();
+      }
+      const prev = btnCopy.textContent;
+      btnCopy.textContent = ok ? "Copied" : "Failed";
+      setTimeout(() => { btnCopy.textContent = prev; }, 1600);
+    });
+  </script>
+</body>
+</html>
